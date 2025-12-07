@@ -8,11 +8,19 @@ app = FastAPI()
 
 
 class IssueRequest(BaseModel):
+    """
+    Represents the expected input from the frontend.
+    The user provides a GitHub repo URL and an issue number.
+    """
     repo_url: str
     issue_number: int
 
 
 def parse_repo_url(url: str):
+    """
+    Extract 'owner' and 'repo' from a full GitHub URL.
+    Example: https://github.com/facebook/react → ("facebook", "react")
+    """
     parts = url.rstrip("/").split("/")
     owner = parts[-2]
     repo = parts[-1]
@@ -20,6 +28,9 @@ def parse_repo_url(url: str):
 
 
 def fetch_issue(owner: str, repo: str, number: int):
+    """
+    Fetch the main issue data (title, body, metadata) from GitHub's API.
+    """
     url = f"https://api.github.com/repos/{owner}/{repo}/issues/{number}"
     response = requests.get(url)
     if response.status_code == 404:
@@ -28,6 +39,10 @@ def fetch_issue(owner: str, repo: str, number: int):
 
 
 def fetch_comments(comments_url: str):
+    """
+    Fetch all comments for the issue.
+    If GitHub returns anything unexpected, fall back to an empty list.
+    """
     response = requests.get(comments_url)
     if response.status_code != 200:
         return []
@@ -36,6 +51,14 @@ def fetch_comments(comments_url: str):
 
 @app.post("/analyze")
 def analyze(req: IssueRequest):
+    """
+    Main API endpoint.
+    1. Parse repo URL
+    2. Fetch issue + comments from GitHub
+    3. Prepare a clean issue_data dict
+    4. Send to LLM for structured analysis
+    5. Return JSON back to the frontend
+    """
     owner, repo = parse_repo_url(req.repo_url)
 
     issue = fetch_issue(owner, repo, req.issue_number)

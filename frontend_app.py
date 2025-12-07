@@ -6,6 +6,7 @@ API_BASE_URL = "http://127.0.0.1:8000"
 
 
 def main():
+    # Basic Streamlit page setup
     st.set_page_config(
         page_title="AI-Powered GitHub Issue Assistant",
         layout="centered",
@@ -23,6 +24,7 @@ Analyze a GitHub issue using an AI agent.
         """
     )
 
+    # --- Input form ---
     with st.form("issue_form"):
         repo_url = st.text_input(
             "GitHub Repository URL",
@@ -35,6 +37,7 @@ Analyze a GitHub issue using an AI agent.
         )
         submitted = st.form_submit_button("Analyze Issue")
 
+    # --- Form submit handler ---
     if submitted:
         if not repo_url:
             st.error("Please provide a repository URL.")
@@ -46,11 +49,12 @@ Analyze a GitHub issue using an AI agent.
                     "repo_url": repo_url,
                     "issue_number": int(issue_number),
                 }
+                # Call FastAPI backend
                 resp = requests.post(f"{API_BASE_URL}/analyze", json=payload, timeout=60)
             except Exception as e:
                 st.error(f"Failed to call backend: {e}")
                 return
-
+        # Handle backend error responses cleanly
         if resp.status_code != 200:
             try:
                 detail = resp.json().get("detail", resp.text)
